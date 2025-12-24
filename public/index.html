@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>🚀 Preview Orchestrator</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f4f6f8; padding: 40px; display: flex; justify-content: center; }
+        .container { background: white; width: 600px; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h1 { margin-top: 0; color: #333; font-size: 24px; display: flex; align-items: center; gap: 10px; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 30px; background: #f9fafb; padding: 15px; border-radius: 8px; border: 1px solid #e5e7eb; }
+        input { padding: 10px; border: 1px solid #ddd; border-radius: 6px; flex-grow: 1; font-size: 16px; }
+        button { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: background 0.2s; }
+        button:hover { background: #1d4ed8; }
+        button.delete-btn { background: #dc2626; padding: 6px 12px; font-size: 14px; }
+        button.delete-btn:hover { background: #b91c1c; }
+        
+        ul { list-style: none; padding: 0; margin: 0; }
+        li { display: flex; align-items: center; justify-content: space-between; padding: 15px; border-bottom: 1px solid #eee; transition: background 0.1s; }
+        li:last-child { border-bottom: none; }
+        li:hover { background: #f9fafb; }
+        
+        .status-dot { height: 10px; width: 10px; background: #10b981; border-radius: 50%; display: inline-block; margin-right: 8px; }
+        .link { color: #2563eb; text-decoration: none; font-weight: 500; }
+        .link:hover { text-decoration: underline; }
+        .empty-state { text-align: center; color: #6b7280; padding: 20px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🚀 Preview Environments</h1>
+    
+    <div class="input-group">
+        <input type="number" id="prInput" placeholder="Enter PR ID (e.g., 105)" />
+        <button onclick="startPreview()">Spawn Environment</button>
+    </div>
+
+    <ul id="previewList">
+        <li class="empty-state">Loading active environments...</li>
+    </ul>
+</div>
+
+<script>
+    const API_URL = '';
+
+    async function loadPreviews() {
+        const list = document.getElementById('previewList');
+        try {
+            const res = await fetch(`${API_URL}/api/previews`);
+            const previews = await res.json();
+            
+            list.innerHTML = '';
+            
+            if (previews.length === 0) {
+                list.innerHTML = '<li class="empty-state">No active preview environments.</li>';
+                return;
+            }
+
+            previews.forEach(prId => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <div>
+                        <span class="status-dot"></span>
+                        <strong>PR #${prId}</strong>
+                        &nbsp; &mdash; &nbsp;
+                        <a href="http://pr-${prId}.localhost" target="_blank" class="link">pr-${prId}.localhost ↗</a>
+                    </div>
+                    <button class="delete-btn" onclick="stopPreview('${prId}')">Terminante</button>
+                `;
+                list.appendChild(li);
+            });
+        } catch (err) {
+            console.error(err);
+            list.innerHTML = '<li class="empty-state" style="color:red">Error connecting to orchestrator.</li>';
+        }
+    }
+
+    async function startPreview() {
+        const input = document.getElementById('prInput');
+        const prId = input.value;
+        if (!prId) return alert("Please enter a PR ID");
+
+        const btn = document.querySelector('button');
+        const originalText = btn.innerText;
+        btn.innerText = "Spawning...";
+        btn.disabled = true;
+
+        try {
+            await fetch(`${API_URL}/preview/start`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prId })
+            });
+            input.value = '';
+            await loadPreviews();
+        } catch (err) {
+            alert("Failed to start preview");
+        } finally {
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }
+    }
+
+    async function stopPreview(prId) {
+        if(!confirm(`Are you sure you want to destroy PR #${prId}?`)) return;
+        
+        try {
+            await fetch(`${API_URL}/preview/stop`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prId })
+            });
+            await loadPreviews();
+        } catch (err) {
+            alert("Failed to stop preview");
+        }
+    }
+
+    // Load on start
+    loadPreviews();
+</script>
+
+</body>
+</html>

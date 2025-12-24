@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+npm-debug.log
+
+# System Files
+.DS_Store
+Thumbs.db
+
+# Environment Variables (Security)
+.env
+
+# Editor Directories
+.idea/
+.vscode/
+*.swp
+
+# Project Specific - Generated Content
+# We ignore the 'sites' folder because it contains temporary HTML files for PRs
+sites/
+
+# Binaries
+# Ignore the ngrok executable you downloaded
+ngrok.exe
+ngrok

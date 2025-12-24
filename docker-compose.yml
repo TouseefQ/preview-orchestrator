@@ -1,0 +1,30 @@
+version: '3'
+
+networks:
+  preview-net:
+    driver: bridge
+
+services:
+  traefik:
+    image: traefik:v2.9
+    command:
+      - "--api.insecure=true"
+      # ENABLE FILE PROVIDER (Watch for changes)
+      - "--providers.file.filename=/etc/traefik/dynamic_conf.yml"
+      - "--providers.file.watch=true"
+      - "--entrypoints.web.address=:80"
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      # Mount the config file so Traefik can read it
+      - ./dynamic_conf.yml:/etc/traefik/dynamic_conf.yml
+    networks:
+      - preview-net
+
+  pr-101-app:
+    image: nginx:alpine
+    container_name: pr-101-app # Explicit name so we can find it easily
+    networks:
+      - preview-net
+    # No labels needed anymore! Traefik reads the file instead.
